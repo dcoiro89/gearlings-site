@@ -2,7 +2,7 @@
 // which saves them in a Google Sheet and puts photos in a Google Drive folder.
 {
   // The script's web app address.
-  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxSsAYbHC4v1E2ZiXh4wW-Yap4KneTgOW3mfyaFOUVFixbKCoVahajHJv9jLpBA9Gom/exec';
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwqbvAuDqFsStImMNZWsUP0waNYarHpkPxfKqCfKdN-u1Q7ZWbVjUhtVC02p9r8CBnv/exec';
   const CONTACT = 'dan@gearlingworks.com';
   const PHOTO_SIDE = 2000; // longest side, in pixels, of the photo that is sent
   const byId = id => document.getElementById(id);
