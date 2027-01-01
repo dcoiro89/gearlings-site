@@ -53,14 +53,9 @@
   connect('scene', 's-msg', 'scene', {
     thanks: say => {
       const scene = byId('s-pick').selectedOptions[0];
-      const pdf = scene.dataset.pdf;
-      if (!pdf) {
-        say(`Thanks! We'll email you when the ${scene.value} is ready to print.`);
-        return;
-      }
       say(`Thanks! Your ${scene.value} is downloading. `);
       const link = document.createElement('a');
-      link.href = pdf;
+      link.href = scene.dataset.pdf;
       link.download = '';
       link.textContent = 'Download it again';
       byId('s-msg').append(link);

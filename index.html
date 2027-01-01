@@ -235,17 +235,16 @@ Gearlings</a>
 <div class="wrap twocol">
 <div>
 <h2>Get a free scene</h2>
-<!-- When a scene's PDF is ready, put its path in that option's data-pdf. The download then starts after sign-up.
-     Then change the next line to: Tell us where to send updates, and the download starts right away. -->
-<p>Already building? Print more worlds for your Base Set. We're still making the printable scenes, so pick one and we'll email you when it's ready.</p>
+<p>Already building? Print more worlds for your Base Set. Tell us where to send updates, and the download starts right away.</p>
 <form class="full" id="scene" method="post">
 <label class="f">Email <input type="email" id="s-email" name="email" maxlength="254" autocomplete="email" required></label>
 <label class="f">Scene
+<!-- To switch a scene on: add its PDF to the scenes folder, put the path in data-pdf, and remove "disabled" and "(coming soon)". -->
 <select id="s-pick" name="scene">
-<option data-pdf="">Jurassic Scene</option>
-<option data-pdf="">Ice Skating Rink</option>
-<option data-pdf="">Farm with Windmill</option>
-<option data-pdf="">Turning Town</option>
+<option value="Jurassic Scene" data-pdf="scenes/gearlings-jurassic-scene.pdf">Jurassic Scene</option>
+<option value="Ice Skating Rink" data-pdf="" disabled>Ice Skating Rink (coming soon)</option>
+<option value="Farm with Windmill" data-pdf="" disabled>Farm with Windmill (coming soon)</option>
+<option value="Turning Town" data-pdf="" disabled>Turning Town (coming soon)</option>
 </select></label>
 <div hidden><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 <div><button class="btn" type="submit">Get the scene</button></div>
