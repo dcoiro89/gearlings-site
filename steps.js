@@ -1,11 +1,6 @@
 // The "Unbox. Cut. Color. Build. Crank." flow graphic and the animation under it.
 // Needs film.js (class Film) and color-scene.js (class ColorScene) loaded first.
 
-// The kit section's button also ticks "A kit to build with at home" on the waitlist form.
-document.getElementById('kit-cta').addEventListener('click', () => {
-  document.getElementById('i-kit').checked = true;
-});
-
 {
   const $ = (id) => document.getElementById(id);
 
