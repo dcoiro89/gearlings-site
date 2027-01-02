@@ -1,7 +1,7 @@
 /**
  * Saves the Gearlings website forms in this spreadsheet, and build photos in a Google Drive folder.
- *   Waitlist sign-ups go to the "Waitlist" tab.
- *   Free scene requests go to the "Free scenes" tab.
+ *   Reservations and free cut-out requests go to the "Waitlist" tab. Its "Form" column says which: reserve or cutout.
+ *   Free scene requests, from the older site, go to the "Free scenes" tab.
  *   Build photos go to the "Build photos" tab, with a link to each photo in Drive.
  *
  * To update: paste this into Extensions > Apps Script in the sheet and save. Choose "setUp" at the top,
@@ -10,7 +10,35 @@
  *
  * @OnlyCurrentDoc
  */
-const INTERESTS = ['camp', 'host', 'kit', 'video'];
+const LIST_TAB = 'Waitlist';
+// The "Waitlist" tab after its first two columns, "Signed up" and "Email": heading, form field, longest answer.
+// Add new ones at the end, so the rows already there still line up.
+const COLUMNS = [
+  ['First name', 'name', 80],
+  ['ZIP code', 'zip', 10],
+  ['Camp for my kid', 'camp', 3],
+  ['Camp at my school or daycare', 'host', 3],
+  ['Home kit', 'kit', 3],
+  ['Build-along videos', 'video', 3],
+  ['Form', 'form', 20],
+  ['What brings you here?', 'why', 60],
+  ["Kids' ages", 'ages', 60],
+  ['Which group?', 'group', 40],
+  ['How they heard', 'heard', 60],
+  ['utm_source', 'utm_source', 100],
+  ['utm_medium', 'utm_medium', 100],
+  ['utm_campaign', 'utm_campaign', 100],
+  ['Referrer', 'referrer', 500],
+  ['Days that work', 'days', 100],
+  ['Price OK?', 'price', 10],
+];
+const INTERESTS = ['camp', 'host', 'kit', 'video']; // these columns say Yes or nothing
+// The answers to "What brings you here?" also tick the matching interest column.
+const WHY = {
+  'A camp for my kid': 'camp',
+  'A camp at my school or daycare': 'host',
+  'A kit to build with at home': 'kit',
+};
 const SCENES = ['Jurassic Scene', 'Ice Skating Rink', 'Farm with Windmill', 'Turning Town'];
 const SCENE_TAB = 'Free scenes';
 const PHOTO_TAB = 'Build photos';
@@ -18,8 +46,9 @@ const PHOTO_FOLDER = 'Gearlings build photos';
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 const PHOTOS_PER_DAY = 100; // so nobody can fill up the Drive
 
-/** Run once by hand: adds the new tabs and the photo folder, and asks for access to Drive. */
+/** Run once by hand: adds the new columns, tabs and the photo folder, and asks for access to Drive. */
 function setUp() {
+  listTab();
   sceneTab();
   photoTab();
   Logger.log('Ready. Photos will go to ' + photoFolder().getUrl());
@@ -35,7 +64,7 @@ function doPost(e) {
   const email = clean(p.email, 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ ok: false, error: 'email' });
 
-  const save = { waitlist: saveWaitlist, scene: saveScene, build: saveBuild }[form];
+  const save = { reserve: saveSignUp, cutout: saveSignUp, waitlist: saveSignUp, scene: saveScene, build: saveBuild }[form];
   if (!save) return reply({ ok: false, error: 'form' });
 
   const lock = LockService.getScriptLock();
@@ -50,27 +79,32 @@ function doPost(e) {
   return reply({ ok: true, form });
 }
 
-function saveWaitlist(p, email) {
-  const name = clean(p.name, 80);
-  const zip = clean(p.zip, 10);
-  const interests = INTERESTS.map(key => (p[key] === 'yes' ? 'Yes' : ''));
+// One row per email for each form. The older site's waitlist form leaves "Form" blank and shares its rows with "reserve".
+function saveSignUp(p, email) {
+  const answers = Object.assign({}, p, { form: p.form === 'waitlist' ? '' : p.form || '' });
+  if (answers.form === 'reserve') {
+    if (!WHY[p.why]) return 'why';
+    answers[WHY[p.why]] = 'yes';
+  }
+  const values = COLUMNS.map(([, key, max]) =>
+    INTERESTS.includes(key) ? (answers[key] === 'yes' ? 'Yes' : '') : clean(answers[key], max));
 
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Waitlist');
+  const sheet = listTab();
   const last = sheet.getLastRow();
-  const rows = last > 1 ? sheet.getRange(2, 1, last - 1, 8).getValues() : [];
-  const found = rows.findIndex(row => String(row[1]).toLowerCase() === email);
+  const rows = last > 1 ? sheet.getRange(2, 1, last - 1, 2 + COLUMNS.length).getValues() : [];
+  const formColumn = 2 + COLUMNS.findIndex(([, key]) => key === 'form');
+  const isCutout = form => form === 'cutout';
+  const found = rows.findIndex(row =>
+    String(row[1]).toLowerCase() === email && isCutout(row[formColumn]) === isCutout(answers.form));
 
   if (found === -1) {
-    sheet.getRange(last + 1, 1, 1, 8)
-      .setValues([[new Date(), asText(email), asText(name), asText(zip), ...interests]]);
+    sheet.getRange(last + 1, 1, 1, 2 + COLUMNS.length)
+      .setValues([[new Date(), asText(email), ...values.map(asText)]]);
   } else {
     // Already on the list: fill in blanks, never replace what is there.
-    const old = rows[found];
-    sheet.getRange(found + 2, 3, 1, 6).setValues([[
-      asText(old[2] || name),
-      asText(old[3] || zip),
-      ...interests.map((value, i) => old[4 + i] || value),
-    ]]);
+    const old = rows[found].slice(2);
+    sheet.getRange(found + 2, 3, 1, COLUMNS.length)
+      .setValues([values.map((value, i) => asText(old[i] === '' ? value : old[i]))]);
   }
 }
 
@@ -110,6 +144,17 @@ function saveBuild(p, email) {
   const file = photoFolder().createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
   sheet.getRange(last + 1, 1, 1, 5)
     .setValues([[now, asText(email), asText(clean(p.what, 1000)), file.getUrl(), 'Yes']]);
+}
+
+// Adds any headings that are missing. Headings already there are left alone.
+function listTab() {
+  const sheet = tab(LIST_TAB, ['Signed up', 'Email']);
+  const range = sheet.getRange(1, 3, 1, COLUMNS.length);
+  const now = range.getValues()[0];
+  if (now.some(heading => heading === '')) {
+    range.setValues([COLUMNS.map(([heading], i) => now[i] || heading)]).setFontWeight('bold');
+  }
+  return sheet;
 }
 
 function sceneTab() {

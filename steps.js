@@ -100,7 +100,7 @@
 
   function setPlaying(value) {
     playing = value;
-    $('play').textContent = playing ? 'Pause' : 'Play';
+    $('play').textContent = playing ? 'Pause animation' : 'Play animation';
   }
 
   function buildButtons() {
